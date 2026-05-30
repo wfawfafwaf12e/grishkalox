@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>MILLER VPN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  --bg:         #0d0b09;
+  --card:       #141210;
+  --card2:      #1c1916;
+  --line:       rgba(214,194,168,0.08);
+  --line2:      rgba(214,194,168,0.14);
+  --gold:       #D6C2A8;
+  --gold-mid:   #9B8266;
+  --gold-dark:  #3B3026;
+  --gold-dim:   rgba(214,194,168,0.10);
+  --gold-glow:  rgba(255,220,180,0.12);
+  --accent:     #C8A97E;
+  --accent-dim: rgba(200,169,126,0.15);
+  --green:      #7eb89b;
+  --green-dim:  rgba(126,184,155,0.12);
+  --orange:     #c97c4a;
+  --txt:        #E8D9C4;
+  --txt2:       #9B8875;
+  --txt3:       #5A4E42;
+  --r:          18px;
+  --font:       'Outfit', sans-serif;
+  --serif:      'Cormorant Garamond', serif;
+  --mono:       'JetBrains Mono', monospace;
+}
+
+html, body {
+  height: 100%;
+  background:
+    radial-gradient(ellipse at 0% 0%, #3A312B 0%, transparent 55%),
+    radial-gradient(ellipse at 50% 40%, #171717 0%, transparent 60%),
+    radial-gradient(ellipse at 100% 50%, #090909 0%, transparent 50%),
+    #0d0b09;
+  color: var(--txt);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+/* ─── APP SHELL ─── */
+.app { max-width: 430px; margin: 0 auto; height: 100vh; display: flex; flex-direction: column; position: relative; overflow: hidden; }
+
+/* ─── SCREENS ─── */
+.screen { display: none; flex-direction: column; height: 100%; animation: fadeIn 0.25s ease; }
+.screen.active { display: flex; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ─── SCROLLABLE BODY ─── */
+.body { flex: 1; overflow-y: auto; padding: 20px 16px 32px; display: flex; flex-direction: column; gap: 12px; }
+.body::-webkit-scrollbar { display: none; }
+
+/* ─── TOP BAR ─── */
+.topbar {
+  padding: 14px 18px 12px;
+  display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
+  background: rgba(13,11,9,0.6);
+  backdrop-filter: blur(16px);
+}
+.logo {
+  font-family: var(--serif);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  background: linear-gradient(
+    180deg,
+    #EDE0CC 0%,
+    #D6C2A8 25%,
+    #9B8266 55%,
+    #C8A97E 75%,
+    #3B3026 100%
+  );
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0 0 8px rgba(255,220,180,0.25));
+}
+.topbar-right { font-family: var(--mono); font-size: 11px; color: var(--txt3); display: flex; align-items: center; gap: 6px; }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 6px var(--green); animation: blink 2s infinite; }
+.dot.off { background: var(--txt3); box-shadow: none; animation: none; }
+@keyframes blink { 0%,100%{opacity:1}50%{opacity:.4} }
+
+/* ─── STATUS CARD (main dashboard) ─── */
+.status-card {
+  background: linear-gradient(135deg, rgba(58,49,43,0.6) 0%, rgba(28,25,22,0.8) 60%, rgba(20,18,16,0.9) 100%);
+  border: 1px solid var(--line2);
+  border-radius: var(--r);
+  padding: 22px 20px 20px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 0 40px var(--gold-glow), inset 0 1px 0 rgba(214,194,168,0.1);
+}
+.status-card::before {
+  content: '';
+  position: absolute; top: -60px; right: -60px;
+  width: 200px; height: 200px;
+  background: radial-gradient(circle, rgba(255,220,180,0.12) 0%, transparent 70%);
+  pointer-events: none;
+}
+.status-card::after {
+  content: '';
+  position: absolute; bottom: -40px; left: -20px;
+  width: 160px; height: 160px;
+  background: radial-gradient(circle, rgba(155,130,102,0.07) 0%, transparent 70%);
+  pointer-events: none;
+}
+.sc-label {
+  font-size: 10px; font-weight: 600; color: var(--txt3);
+  text-transform: uppercase; letter-spacing: 2.5px; margin-bottom: 10px;
+  font-family: var(--mono);
+}
+.sc-main {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  gap: 12px; margin-bottom: 10px;
+}
+.sc-days-wrap { flex-shrink: 0; }
+.sc-days {
+  font-family: var(--serif);
+  font-size: 58px; font-weight: 700; line-height: 1;
+  background: linear-gradient(180deg, #EDE0CC 0%, #D6C2A8 40%, #9B8266 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  filter: drop-shadow(0 0 12px rgba(255,220,180,0.2));
+}
+.sc-days-unit {
+  font-size: 16px; font-weight: 400; color: var(--txt2);
+  font-family: var(--font); margin-left: 6px;
+}
+.sc-date {
+  font-family: var(--mono); font-size: 11px; color: var(--txt2); margin-top: 4px;
+  white-space: nowrap;
+}
+.sc-badges {
+  display: flex; gap: 7px; margin-top: 14px;
+  flex-wrap: wrap;
+}
+.badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 11px; border-radius: 100px;
+  font-family: var(--mono); font-size: 10px; font-weight: 500;
+  border: 1px solid; white-space: nowrap;
+}
+.badge-green { color: var(--green); background: var(--green-dim); border-color: rgba(126,184,155,.25); }
+.badge-gold  { color: var(--gold); background: var(--gold-dim); border-color: rgba(214,194,168,.2); }
+.badge-orange{ color: var(--orange); background: rgba(201,124,74,.1); border-color: rgba(201,124,74,.3); }
+
+/* ─── ACTION BUTTONS ─── */
+.btn {
+  width: 100%; padding: 16px; border: none; border-radius: 14px;
+  font-family: var(--font); font-size: 15px; font-weight: 600;
+  cursor: pointer; transition: all 0.15s; display: flex; align-items: center; justify-content: center; gap: 8px;
+  position: relative; overflow: hidden;
+}
+.btn:active { transform: scale(0.97); }
+.btn-primary {
+  background: linear-gradient(135deg, #7a6248 0%, #C8A97E 50%, #9B8266 100%);
+  color: #1a1510;
+  box-shadow: 0 4px 24px rgba(200,169,126,0.25), 0 0 0 1px rgba(214,194,168,0.15);
+}
+.btn-primary::before {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(to bottom, rgba(255,255,255,.15), transparent);
+}
+.btn-secondary {
+  background: var(--card2); color: var(--txt);
+  border: 1px solid var(--line2);
+}
+.btn-danger {
+  background: rgba(201,124,74,.1); color: var(--orange);
+  border: 1px solid rgba(201,124,74,.2);
+}
+.btn-ghost { background: transparent; color: var(--txt2); font-size: 13px; font-weight: 500; padding: 10px; }
+
+/* ─── CARD SIMPLE ─── */
+.card {
+  background: var(--card); border: 1px solid var(--line);
+  border-radius: var(--r); padding: 18px 20px;
+  box-shadow: inset 0 1px 0 rgba(214,194,168,0.04);
+}
+.card-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.card-row:first-child { padding-top: 0; }
+.card-row:last-child { border-bottom: none; padding-bottom: 0; }
+.cr-left { display: flex; align-items: center; gap: 12px; }
+.cr-icon {
+  width: 38px; height: 38px; border-radius: 11px;
+  background: var(--card2); border: 1px solid var(--line);
+  display: flex; align-items: center; justify-content: center; font-size: 17px;
+  flex-shrink: 0;
+}
+.cr-title { font-size: 14px; font-weight: 600; color: var(--txt); }
+.cr-sub { font-size: 12px; color: var(--txt2); margin-top: 2px; }
+.cr-val { font-family: var(--mono); font-size: 12px; color: var(--txt2); }
+.cr-val.hi { color: var(--accent); }
+
+/* ─── STEPS ─── */
+.steps { display: flex; flex-direction: column; gap: 0; }
+.step {
+  display: flex; gap: 14px; padding: 0 0 24px 0;
+  position: relative;
+}
+.step:last-child { padding-bottom: 0; }
+.step-line {
+  display: flex; flex-direction: column; align-items: center; flex-shrink: 0;
+}
+.step-num {
+  width: 32px; height: 32px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono); font-size: 12px; font-weight: 700;
+  flex-shrink: 0;
+}
+.step-num.done { background: var(--green-dim); color: var(--green); border: 1px solid rgba(126,184,155,.3); }
+.step-num.active { background: var(--gold-dim); color: var(--gold); border: 1px solid rgba(214,194,168,.3); box-shadow: 0 0 12px var(--gold-glow); }
+.step-num.wait { background: var(--card2); color: var(--txt3); border: 1px solid var(--line); }
+.step-connector { flex: 1; width: 1px; background: var(--line); margin: 4px 0; min-height: 16px; }
+.step:last-child .step-connector { display: none; }
+.step-content { flex: 1; padding-top: 6px; }
+.step-title { font-size: 14px; font-weight: 700; margin-bottom: 4px; color: var(--txt); }
+.step-title.muted { color: var(--txt3); }
+.step-desc { font-size: 13px; color: var(--txt2); line-height: 1.5; }
+.step-action { margin-top: 12px; }
+
+/* ─── PLAN CARDS ─── */
+.plans { display: flex; flex-direction: column; gap: 10px; }
+.plan {
+  background: var(--card); border: 1px solid var(--line);
+  border-radius: 16px; padding: 16px 18px;
+  cursor: pointer; transition: all 0.15s;
+  display: flex; align-items: center; justify-content: space-between;
+  position: relative; overflow: hidden;
+}
+.plan:active { transform: scale(0.98); }
+.plan.selected { border-color: rgba(200,169,126,.45); background: rgba(200,169,126,.07); box-shadow: 0 0 20px rgba(255,220,180,.06); }
+.plan.selected::before { content: ''; position: absolute; left:0;top:0;bottom:0; width:3px; background: linear-gradient(to bottom, var(--gold), var(--gold-mid)); }
+.plan.popular { border-color: rgba(214,194,168,.2); }
+.plan-left {}
+.plan-name { font-size: 15px; font-weight: 600; color: var(--txt); }
+.plan-period { font-size: 12px; color: var(--txt2); margin-top: 2px; }
+.plan-right { text-align: right; }
+.plan-price { font-family: var(--mono); font-size: 20px; font-weight: 700; color: var(--gold); }
+.plan-price sub { font-size: 12px; color: var(--txt2); font-weight: 400; }
+.plan-save { font-size: 11px; font-weight: 600; color: var(--green); margin-top: 3px; }
+.popular-badge {
+  position: absolute; top: 8px; right: 8px;
+  background: var(--gold-dim); color: var(--gold-mid); border: 1px solid rgba(155,130,102,.3);
+  border-radius: 100px; padding: 2px 8px; font-size: 10px; font-weight: 700; font-family: var(--mono);
+}
+.radio-ring {
+  width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line2);
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-right: 14px;
+  transition: all 0.15s;
+}
+.plan.selected .radio-ring { border-color: var(--accent); }
+.radio-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); display: none; }
+.plan.selected .radio-dot { display: block; }
+
+/* ─── SECTION LABEL ─── */
+.sec { font-family: var(--mono); font-size: 10px; font-weight: 500; color: var(--txt3); text-transform: uppercase; letter-spacing: 3px; padding: 4px 2px 0; }
+
+/* ─── PROMO INPUT ─── */
+.promo-wrap { display: flex; gap: 8px; }
+.promo-input {
+  flex: 1; background: var(--card2); border: 1px solid var(--line2);
+  border-radius: 12px; padding: 13px 16px;
+  font-family: var(--mono); font-size: 13px; color: var(--txt);
+  outline: none; transition: border 0.15s;
+}
+.promo-input::placeholder { color: var(--txt3); }
+.promo-input:focus { border-color: rgba(200,169,126,.4); }
+.promo-btn {
+  background: var(--card2); border: 1px solid var(--line2);
+  border-radius: 12px; padding: 0 16px;
+  font-family: var(--font); font-size: 13px; font-weight: 600; color: var(--accent);
+  cursor: pointer; white-space: nowrap;
+}
+
+/* ─── DIVIDER ─── */
+.divider { height: 1px; background: var(--line); }
+
+/* ─── CONFIRM ROW ─── */
+.confirm-row { display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+.confirm-row.total { font-weight: 700; font-size: 16px; color: var(--txt); }
+.confirm-row .val { font-family: var(--mono); }
+.confirm-row .val.discount { color: var(--green); }
+
+/* ─── PAYMENT METHODS ─── */
+.pay-methods { display: flex; gap: 8px; }
+.pay-method {
+  flex: 1; background: var(--card2); border: 1px solid var(--line);
+  border-radius: 12px; padding: 14px 10px;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  cursor: pointer; transition: all 0.15s;
+}
+.pay-method:active { opacity: .7; }
+.pay-method.sel { border-color: rgba(200,169,126,.4); background: var(--accent-dim); box-shadow: 0 0 14px rgba(255,220,180,.06); }
+.pay-ico { font-size: 22px; }
+.pay-lbl { font-size: 11px; font-weight: 600; color: var(--txt2); }
+.pay-method.sel .pay-lbl { color: var(--accent); }
+
+/* ─── SUCCESS ─── */
+.success-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1; padding: 32px 20px; gap: 16px; text-align: center; }
+.success-icon { font-size: 64px; animation: pop 0.4s cubic-bezier(.175,.885,.32,1.275); }
+@keyframes pop { from{transform:scale(0)}to{transform:scale(1)} }
+.success-title { font-family: var(--serif); font-size: 32px; font-weight: 700; background: linear-gradient(180deg,#EDE0CC,#9B8266); -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text; }
+.success-sub { font-size: 14px; color: var(--txt2); line-height: 1.6; max-width: 280px; }
+
+/* ─── TOAST ─── */
+.toasts { position: fixed; top: 60px; left: 50%; transform: translateX(-50%); width: calc(100% - 32px); max-width: 400px; z-index: 999; display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
+.toast {
+  background: var(--card2); border: 1px solid var(--line2); border-radius: 12px;
+  padding: 11px 15px; font-size: 13px; font-weight: 500;
+  display: flex; align-items: center; gap: 8px;
+  animation: tIn .25s ease;
+  box-shadow: 0 12px 32px rgba(0,0,0,.6);
+  color: var(--txt);
+}
+@keyframes tIn { from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)} }
+
+/* ─── NAV BAR ─── */
+.navbar {
+  display: flex; border-top: 1px solid var(--line);
+  background: rgba(13,11,9,0.97); backdrop-filter: blur(20px);
+  flex-shrink: 0; padding-bottom: env(safe-area-inset-bottom, 0);
+}
+.nav-btn {
+  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 10px 4px 12px; cursor: pointer; opacity: .3; transition: opacity .15s;
+  background: none; border: none; color: var(--txt);
+}
+.nav-btn.active { opacity: 1; }
+.nav-btn svg { width: 22px; height: 22px; }
+.nav-btn span { font-family: var(--mono); font-size: 9px; letter-spacing: .5px; }
+.nav-btn.active span { color: var(--accent); }
+.nav-btn.active svg { stroke: var(--accent); }
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- TOASTS -->
+<div class="toasts" id="toasts"></div>
+
+<!-- ════════════════════════════════
+     SCREEN: DASHBOARD (авторизован)
+════════════════════════════════ -->
+<div class="screen active" id="s-home">
+  <div class="topbar">
+    <div class="logo">MILLER VPN</div>
+    <div class="topbar-right"><div class="dot" id="dot"></div><span id="topStatus">АКТИВЕН</span></div>
+  </div>
+  <div class="body">
+
+    <!-- Status card -->
+    <div class="status-card">
+      <div class="sc-label">Подписка активна</div>
+      <div class="sc-main">
+        <div class="sc-days-wrap">
+          <div class="sc-days" id="daysLeft">6<span class="sc-days-unit">дней</span></div>
+          <div class="sc-date" id="expDate">до 1 июня 2026</div>
+        </div>
+      </div>
+      <div class="sc-badges">
+        <div class="badge badge-green">✓ WireGuard</div>
+        <div class="badge badge-gold">🌍 NL · Amsterdam</div>
+        <div class="badge badge-orange" id="lowBadge" style="display:none">⚠️ Скоро истекает</div>
+      </div>
+    </div>
+
+    <!-- Renew -->
+    <button class="btn btn-primary" onclick="goToBuy()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+      Продлить подписку
+    </button>
+
+    <!-- Install guide shortcut -->
+    <button class="btn btn-secondary" onclick="showScreen('s-install')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Установка и настройка
+    </button>
+
+    <!-- Account -->
+    <div class="sec">Аккаунт</div>
+    <div class="card">
+      <div class="card-row">
+        <div class="cr-left">
+          <div class="cr-icon">👤</div>
+          <div>
+            <div class="cr-title">Пользователь</div>
+            <div class="cr-sub" id="userEmail">user@example.com</div>
+          </div>
+        </div>
+      </div>
+      <div class="card-row">
+        <div class="cr-left">
+          <div class="cr-icon">📱</div>
+          <div>
+            <div class="cr-title">Устройства</div>
+            <div class="cr-sub">Подключено</div>
+          </div>
+        </div>
+        <div class="cr-val hi">3 / 5</div>
+      </div>
+      <div class="card-row">
+        <div class="cr-left">
+          <div class="cr-icon">💰</div>
+          <div>
+            <div class="cr-title">Баланс</div>
+            <div class="cr-sub">На счету</div>
+          </div>
+        </div>
+        <div class="cr-val hi" id="balance">33 ₽</div>
+      </div>
+    </div>
+
+  </div>
+  <!-- NAV -->
+  <nav class="navbar">
+    <button class="nav-btn active" onclick="showScreen('s-home')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      <span>Главная</span>
+    </button>
+    <button class="nav-btn" onclick="showScreen('s-install')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      <span>Установка</span>
+    </button>
+    <button class="nav-btn" onclick="goToBuy()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+      <span>Купить</span>
+    </button>
+  </nav>
+</div>
+
+<!-- ════════════════════════════════
+     SCREEN: INSTALL (пошаговая)
+════════════════════════════════ -->
+<div class="screen" id="s-install">
+  <div class="topbar">
+    <button class="btn btn-ghost" style="width:auto;padding:4px 0" onclick="showScreen('s-home')">← Назад</button>
+    <div class="logo">Установка</div>
+    <div style="width:60px"></div>
+  </div>
+  <div class="body">
+
+    <div class="sec">Выберите платформу</div>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-secondary" id="platIOS" onclick="setPlatform('ios')" style="flex:1;font-size:13px">📱 iPhone</button>
+      <button class="btn btn-secondary" id="platAndroid" onclick="setPlatform('android')" style="flex:1;font-size:13px">🤖 Android</button>
+      <button class="btn btn-secondary" id="platPC" onclick="setPlatform('pc')" style="flex:1;font-size:13px">💻 ПК</button>
+    </div>
+
+    <div class="card" id="installSteps">
+      <div style="text-align:center;padding:16px 0;color:var(--txt3);font-size:14px">Выберите платформу выше</div>
+    </div>
+
+    <!-- Конфиг кнопка -->
+    <button class="btn btn-primary" id="configBtn" style="display:none" onclick="downloadConfig()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Скачать конфиг / ключ
+    </button>
+
+    <div class="card" id="supportCard" style="display:none">
+      <div class="card-row" style="cursor:pointer" onclick="toast('💬 Открываем поддержку...')">
+        <div class="cr-left">
+          <div class="cr-icon">🆘</div>
+          <div>
+            <div class="cr-title">Не получается?</div>
+            <div class="cr-sub">Напишите в поддержку — поможем</div>
+          </div>
+        </div>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ════════════════════════════════
+     SCREEN: BUY — шаг 1: выбор плана
+════════════════════════════════ -->
+<div class="screen" id="s-buy-plan">
+  <div class="topbar">
+    <button class="btn btn-ghost" style="width:auto;padding:4px 0" onclick="showScreen('s-home')">← Назад</button>
+    <div class="logo">Подписка</div>
+    <div style="width:60px"></div>
+  </div>
+  <div class="body">
+
+    <!-- Progress -->
+    <div style="display:flex;gap:6px;padding:0 2px">
+      <div style="flex:1;height:3px;border-radius:2px;background:var(--cyan)"></div>
+      <div style="flex:1;height:3px;border-radius:2px;background:var(--line)"></div>
+      <div style="flex:1;height:3px;border-radius:2px;background:var(--line)"></div>
+    </div>
+    <div class="sec">Шаг 1 из 3 · Выберите план</div>
+
+    <div class="plans" id="planList"></div>
+
+    <!-- Promo -->
+    <div class="sec">Промокод</div>
+    <div class="promo-wrap">
+      <input class="promo-input" id="promoInput" placeholder="NEXVPN2026" maxlength="20">
+      <button class="promo-btn" onclick="applyPromo()">Применить</button>
+    </div>
+
+    <button class="btn btn-primary" onclick="goToPayMethod()" style="margin-top:4px">
+      Продолжить →
+    </button>
+
+  </div>
+</div>
+
+<!-- ════════════════════════════════
+     SCREEN: BUY — шаг 2: способ оплаты
+════════════════════════════════ -->
+<div class="screen" id="s-buy-pay">
+  <div class="topbar">
+    <button class="btn btn-ghost" style="width:auto;padding:4px 0" onclick="showScreen('s-buy-plan')">← Назад</button>
+    <div class="logo">Оплата</div>
+    <div style="width:60px"></div>
+  </div>
+  <div class="body">
+
+    <div style="display:flex;gap:6px;padding:0 2px">
+      <div style="flex:1;height:3px;border-radius:2px;background:var(--cyan)"></div>
+      <div style="flex:1;height:3px;border-radius:2px;background:var(--cyan)"></div>
+      <div style="flex:1;height:3px;border-radius:2px;background:var(--line)"></div>
+    </div>
+    <div class="sec">Шаг 2 из 3 · Способ оплаты</div>
+
+    <!-- Summary -->
+    <div class="card">
+      <div class="card-row">
+        <span style="color:var(--txt2);font-size:14px">Тариф</span>
+        <span style="font-weight:600" id="summPlan">—</span>
+      </div>
+      <div class="card-row">
+        <span style="color:var(--txt2);font-size:14px">Стоимость</span>
+        <span class="val" id="summPrice" style="font-family:var(--mono)">—</span>
+      </div>
+      <div class="card-row" id="summDiscountRow" style="display:none">
+        <span style="color:var(--txt2);font-size:14px">Скидка</span>
+        <span class="val discount" id="summDiscount" style="font-family:var(--mono);color:var(--green)">—</span>
+      </div>
+      <div class="divider" style="margin:2px 0"></div>
+      <div class="card-row" style="border:none">
+        <span style="font-weight:700;font-size:15px">Итого</span>
+        <span style="font-family:var(--mono);font-weight:700;font-size:17px" id="summTotal">—</span>
+      </div>
+    </div>
+
+    <div class="sec">Способ оплаты</div>
+    <!-- МЕСТО ДЛЯ ИНТЕГРАЦИИ ПЛАТЁЖКИ -->
+    <div class="pay-methods" id="payMethods">
+      <div class="pay-method sel" data-id="card" onclick="selPay(this)">
+        <div class="pay-ico">💳</div>
+        <div class="pay-lbl">Карта</div>
+      </div>
+      <div class="pay-method" data-id="sbp" onclick="selPay(this)">
+        <div class="pay-ico">⚡️</div>
+        <div class="pay-lbl">СБП</div>
+      </div>
+      <div class="pay-method" data-id="stars" onclick="selPay(this)">
+        <div class="pay-ico">⭐️</div>
+        <div class="pay-lbl">Stars</div>
+      </div>
+      <div class="pay-method" data-id="crypto" onclick="selPay(this)">
+        <div class="pay-ico">₿</div>
+        <div class="pay-lbl">Крипто</div>
+      </div>
+    </div>
+    <!-- /ИНТЕГРАЦИЯ -->
+     <button class="btn btn-primary" onclick="processPayment()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+      Оплатить <span id="payBtnAmt"></span>
+    </button>
+    <div style="text-align:center;font-size:11px;color:var(--txt3);padding:4px">🔒 Платёж защищён · SSL/TLS</div>
+
+  </div>
+</div>
+
+<!-- ════════════════════════════════
+     SCREEN: BUY — шаг 3: успех
+════════════════════════════════ -->
+<div class="screen" id="s-buy-success">
+  <div class="success-wrap">
+    <div class="success-icon">🎉</div>
+    <div class="success-title">Оплачено!</div>
+    <div class="success-sub">Подписка активирована. Конфиг отправлен в личный кабинет. Подключайтесь!</div>
+    <button class="btn btn-primary" style="max-width:280px;margin-top:8px" onclick="afterPurchase()">
+      Перейти к установке →
+    </button>
+    <button class="btn btn-ghost" onclick="showScreen('s-home')">На главную</button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════
+     SCREEN: НЕ АВТОРИЗОВАН
+════════════════════════════════ -->
+<div class="screen" id="s-noauth">
+  <div class="body" style="justify-content:center;align-items:center;text-align:center;gap:20px">
+    <div style="font-size:56px">🛡️</div>
+    <div>
+      <div style="font-size:24px;font-weight:800;margin-bottom:8px">NEXVPN</div>
+      <div style="font-size:14px;color:var(--txt2);line-height:1.6">Быстрый и безопасный VPN.<br>Купите подписку и подключитесь за 2 минуты.</div>
+    </div>
+    <button class="btn btn-primary" style="max-width:280px" onclick="goToBuy()">
+      Купить подписку
+    </button>
+    <button class="btn btn-secondary" style="max-width:280px" onclick="showScreen('s-install')">
+      Как установить?
+    </button>
+  </div>
+</div>
+
+</div><!-- /app -->
+
+<script>
+// ─────────────────────────────────────────
+// CONFIG — заменить на реальные значения
+// ─────────────────────────────────────────
+const CONFIG = {
+  // Telegram WebApp: window.Telegram?.WebApp
+  // API endpoint: 'https://your-api.com'
+  apiBase: 'https://your-api.com',
+
+  // Реальные планы — цены в рублях
+  plans: [
+    { id:'1m', name:'1 месяц', period:'30 дней доступа', price:149, save:null },
+    { id:'3m', name:'3 месяца', period:'90 дней · экономия 20%', price:359, save:'−90 ₽', popular:true },
+    { id:'1y', name:'1 год', period:'365 дней · экономия 40%', price:899, save:'−889 ₽' },
+  ],
+
+  // WireGuard конфиг / ссылка (заменить)
+  configUrlIOS:     'https://your-api.com/config/ios',
+  configUrlAndroid: 'https://your-api.com/config/android',
+  configUrlPC:      'https://your-api.com/config/wg.conf',
+
+  // Демо: авторизован или нет
+  // В проде читать из Telegram.WebApp.initDataUnsafe.user
+  isAuth: true,
+  user: { email: 'user@tg.me', daysLeft: 6, expDate: '1 июня 2026', balance: 33 },
+};
+
+// ─────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────
+let state = {
+  selectedPlan: '3m',
+  selectedPay: 'card',
+  promoApplied: false,
+  promoDiscount: 0,
+  platform: null,
+};
+
+// ─────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  // Telegram WebApp setup
+  try {
+    window.Telegram?.WebApp?.ready();
+    window.Telegram?.WebApp?.expand();
+  } catch(e){}
+
+  // Init UI from config/user
+  if (CONFIG.isAuth) {
+    const u = CONFIG.user;
+    document.getElementById('daysLeft').innerHTML = ${u.daysLeft}<span>дней</span>;
+    document.getElementById('expDate').textContent = до ${u.expDate};
+    document.getElementById('userEmail').textContent = u.email;
+    document.getElementById('balance').textContent = ${u.balance} ₽;
+    if (u.daysLeft <= 7) document.getElementById('lowBadge').style.display = '';
+    showScreen('s-home');
+  } else {
+    document.getElementById('dot').classList.add('off');
+    document.getElementById('topStatus').textContent = 'НЕ АКТИВЕН';
+    showScreen('s-noauth');
+  }
+
+  buildPlans();
+});
+
+// ─────────────────────────────────────────
+// NAVIGATION
+// ─────────────────────────────────────────
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  // sync navbar
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  const map = { 's-home':'nav-home','s-install':'nav-install','s-buy-plan':'nav-buy','s-buy-pay':'nav-buy','s-buy-success':'nav-buy' };
+  if (map[id]) document.getElementById(map[id])?.classList.add('active');
+}
+
+// ─────────────────────────────────────────
+// PLANS
+// ─────────────────────────────────────────
+function buildPlans() {
+  const cont = document.getElementById('planList');
+  cont.innerHTML = '';
+  CONFIG.plans.forEach(p => {
+    const sel = p.id === state.selectedPlan;
+    const div = document.createElement('div');
+    div.className = 'plan' + (sel?' selected':'') + (p.popular?' popular':'');
+    div.dataset.id = p.id;
+    div.onclick = () => selectPlan(p.id);
+    div.innerHTML = `
+      ${p.popular?'<div class="popular-badge">ХИИТ</div>':''}
+      <div style="display:flex;align-items:center">
+        <div class="radio-ring"><div class="radio-dot"></div></div>
+        <div class="plan-left">
+          <div class="plan-name">${p.name}</div>
+          <div class="plan-period">${p.period}</div>
+        </div>
+      </div>
+      <div class="plan-right">
+        <div class="plan-price">${p.price} ₽<sub>/период</sub></div>
+        ${p.save?`<div class="plan-save">${p.save}</div>`:''}
+      </div>`;
+    cont.appendChild(div);
+  });
+}
+
+function selectPlan(id) {
+  state.selectedPlan = id;
+  buildPlans();
+}
+
+function currentPlan() {
+  return CONFIG.plans.find(p => p.id === state.selectedPlan);
+}
+
+function finalPrice() {
+  const p = currentPlan();
+  return Math.max(0, p.price - state.promoDiscount);
+}
+
+// ─────────────────────────────────────────
+// PROMO
+// ─────────────────────────────────────────
+function applyPromo() {
+  const code = document.getElementById('promoInput').value.trim().toUpperCase();
+  // TODO: заменить на реальный API вызов
+  if (code === 'NEXVPN2026') {
+    state.promoApplied = true;
+    state.promoDiscount = 50;
+    toast('✅ Промокод применён: скидка 50 ₽');
+  } else if (code) {
+    toast('❌ Промокод не найден');
+  }
+}
+
+// ─────────────────────────────────────────
+// PAYMENT FLOW
+// ─────────────────────────────────────────
+function goToBuy() { showScreen('s-buy-plan'); }
+
+function goToPayMethod() {
+  const p = currentPlan();
+  const total = finalPrice();
+  document.getElementById('summPlan').textContent = p.name;
+  document.getElementById('summPrice').textContent = ${p.price} ₽;
+  document.getElementById('payBtnAmt').textContent = · ${total} ₽;
+  document.getElementById('summTotal').textContent = ${total} ₽;
+  if (state.promoApplied) {
+    document.getElementById('summDiscountRow').style.display = '';
+    document.getElementById('summDiscount').textContent = −${state.promoDiscount} ₽;
+  }
+  showScreen('s-buy-pay');
+}
+
+function selPay(el) {
+  document.querySelectorAll('.pay-method').forEach(m => m.classList.remove('sel'));
+  el.classList.add('sel');
+  state.selectedPay = el.dataset.id;
+}
+
+function processPayment() {
+  // ─── ИНТЕГРАЦИЯ ПЛАТЁЖКИ ───
+  // Здесь вызвать реальный платёж:
+  //
+  // Telegram Payments (Stars):
+  //   Telegram.WebApp.openInvoice(url, callback)
+  //
+  // ЮKassa / Robokassa / TinkoffPay / СБП:
+  //   fetch(CONFIG.apiBase + '/create-payment', {method:'POST', body: JSON.stringify({plan: state.selectedPlan, method: state.selectedPay})})
+  //   .then(r=>r.json()).then(d => window.open(d.paymentUrl))
+  //
+  // Криптовалюта (CryptoPay / Plisio):
+  //   аналогично через API
+  //
+  // После успешной оплаты: showScreen('s-buy-success')
+  // ─────────────────────────────────────
+
+  // ДЕМО: симуляция
+  toast('⏳ Обработка платежа...');
+  setTimeout(() => {
+    showScreen('s-buy-success');
+  }, 1800);
+}
+
+function afterPurchase() {
+  // обновить дни у пользователя
+  if (CONFIG.isAuth) {
+    document.getElementById('daysLeft').innerHTML = 30<span>дней</span>;
+    document.
+    getElementById('expDate').textContent = 'до 26 июня 2026';
+  }
+  showScreen('s-install');
+}
+
+// ─────────────────────────────────────────
+// INSTALL
+// ─────────────────────────────────────────
+const INSTALL_STEPS = {
+  ios: [
+    { title: 'Скачайте WireGuard', desc: 'Установите приложение WireGuard из App Store.', action: '📲 App Store', url: 'https://apps.apple.com/app/wireguard/id1441195209' },
+    { title: 'Скачайте конфиг', desc: 'Нажмите кнопку ниже — конфиг скачается автоматически.', action: null },
+    { title: 'Импортируйте', desc: 'Откройте WireGuard → «+» → «Импорт из файла» → выберите скачанный файл.', action: null },
+    { title: 'Подключитесь', desc: 'Нажмите переключатель рядом с туннелем — готово! 🟢', action: null },
+  ],
+  android: [
+    { title: 'Скачайте WireGuard', desc: 'Установите WireGuard из Google Play.', action: '📲 Google Play', url: 'https://play.google.com/store/apps/details?id=com.wireguard.android' },
+    { title: 'Скачайте конфиг', desc: 'Нажмите кнопку ниже — конфиг сохранится в загрузки.', action: null },
+    { title: 'Импортируйте', desc: 'Откройте WireGuard → «+» → «Из файла или архива» → выберите файл.', action: null },
+    { title: 'Подключитесь', desc: 'Включите тоггл туннеля. Разрешите VPN-запрос — готово! 🟢', action: null },
+  ],
+  pc: [
+    { title: 'Скачайте WireGuard', desc: 'Скачайте клиент с официального сайта wireguard.com для Windows / macOS / Linux.', action: '💻 wireguard.com', url: 'https://wireguard.com/install/' },
+    { title: 'Скачайте конфиг', desc: 'Нажмите кнопку ниже — сохраните файл wg.conf.', action: null },
+    { title: 'Импортируйте', desc: 'Откройте WireGuard → «Импорт туннелей» → выберите wg.conf.', action: null },
+    { title: 'Подключитесь', desc: 'Нажмите «Активировать» — статус сменится на Connected 🟢', action: null },
+  ],
+};
+
+function setPlatform(p) {
+  state.platform = p;
+  ['iOS','Android','PC'].forEach(id => document.getElementById('plat'+id)?.classList.remove('btn-primary'));
+  ['platIOS','platAndroid','platPC'].forEach(id => document.getElementById(id).classList.remove('btn-primary'));
+  document.getElementById('plat' + p.charAt(0).toUpperCase() + p.slice(1))?.classList.remove('btn-secondary');
+
+  const btn = document.getElementById('plat' + (p==='ios'?'IOS':p==='android'?'Android':'PC'));
+  btn.classList.remove('btn-secondary');
+  btn.classList.add('btn-primary');
+
+  const steps = INSTALL_STEPS[p];
+  const cont = document.getElementById('installSteps');
+  cont.innerHTML = '';
+  const stepsDiv = document.createElement('div');
+  stepsDiv.className = 'steps';
+  steps.forEach((s, i) => {
+    const div = document.createElement('div');
+    div.className = 'step';
+    div.innerHTML = `
+      <div class="step-line">
+        <div class="step-num active">${i+1}</div>
+        <div class="step-connector"></div>
+      </div>
+      <div class="step-content">
+        <div class="step-title">${s.title}</div>
+        <div class="step-desc">${s.desc}</div>
+        ${s.action ? <div class="step-action"><button class="btn btn-secondary" style="font-size:13px;padding:11px" onclick="window.open('${s.url}','_blank')">${s.action}</button></div> : ''}
+      </div>`;
+    stepsDiv.appendChild(div);
+  });
+  cont.appendChild(stepsDiv);
+  document.getElementById('configBtn').style.display = '';
+  document.getElementById('supportCard').style.display = '';
+}
+
+function downloadConfig() {
+  // TODO: заменить на реальный endpoint с авторизацией
+  // fetch(CONFIG.apiBase + '/config?platform=' + state.platform, {headers:{Authorization: 'Bearer ' + userToken}})
+  const urls = { ios: CONFIG.configUrlIOS, android: CONFIG.configUrlAndroid, pc: CONFIG.configUrlPC };
+  toast('📥 Скачиваем конфиг...');
+  // window.open(urls[state.platform], '_blank');
+  setTimeout(() => toast('✅ Конфиг получен — откройте WireGuard'), 800);
+}
+
+// ─────────────────────────────────────────
+// TOAST
+// ─────────────────────────────────────────
+function toast(msg) {
+  const c = document.getElementById('toasts');
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
+// navbar id binding
+document.querySelectorAll('.nav-btn').forEach((b,i) => {
+  const ids = ['nav-home','nav-install','nav-buy'];
+  if (!b.id) b.id = ids[i] || '';
+});
+</script>
+</body>
+</html>
